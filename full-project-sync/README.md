@@ -6,7 +6,7 @@ It runs at three sizes — a small pass on every pull request, a full pass every
 few merges, an audit at a gate — so the routine actually gets run instead of
 being skipped for being too big.
 
-Licensed under the [MIT License](../../LICENSE).
+Licensed under the [MIT License](../LICENSE).
 
 ## What is in this folder
 
@@ -28,7 +28,7 @@ Licensed under the [MIT License](../../LICENSE).
    ```sh
    git clone --depth 1 https://github.com/drnisanth2000/drnambison-skills /tmp/drnambison-skills
    mkdir -p .agents/skills
-   cp -R /tmp/drnambison-skills/skills/full-project-sync .agents/skills/
+   cp -R /tmp/drnambison-skills/full-project-sync .agents/skills/
    rm -rf /tmp/drnambison-skills
    ```
    For agents that do not auto-discover `.agents/skills/`, add a line to your

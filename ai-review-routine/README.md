@@ -5,7 +5,7 @@ reviewed: free reviewers first, then one CodeRabbit review per pull request.
 It suits teams on CodeRabbit's free plan, which allows only a few pull request
 reviews an hour.
 
-Licensed under the [MIT License](../../LICENSE).
+Licensed under the [MIT License](../LICENSE).
 
 ## What is in this folder
 
@@ -27,7 +27,7 @@ Licensed under the [MIT License](../../LICENSE).
    ```sh
    git clone --depth 1 https://github.com/drnisanth2000/drnambison-skills /tmp/drnambison-skills
    mkdir -p .agents/skills
-   cp -R /tmp/drnambison-skills/skills/ai-review-routine .agents/skills/
+   cp -R /tmp/drnambison-skills/ai-review-routine .agents/skills/
    rm -rf /tmp/drnambison-skills
    ```
    For agents that do not auto-discover `.agents/skills/`, add a line to your
