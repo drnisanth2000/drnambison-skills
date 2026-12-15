@@ -9,6 +9,7 @@ Licensed under the [MIT License](./LICENSE).
 | Skill | Description |
 |---|---|
 | [`ai-review-routine`](./skills/ai-review-routine) | Low-cost pull request review routine: free reviewers first, then one CodeRabbit review per PR |
+| [`full-project-sync`](./skills/full-project-sync) | Reconcile documentation with the working code, at three cadences, ending in a fixed seven-section report |
 
 ## Install a skill
 
