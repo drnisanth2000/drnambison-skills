@@ -32,9 +32,11 @@ line:
 - otherwise count what has landed since the last sync:
   ```sh
   git log --oneline -i --grep="project sync" -20
-  git rev-list --count --merges <last-sync-commit>..HEAD
+  git rev-list --count --first-parent <last-sync-commit>..HEAD
   ```
-  five or more merges, or more than a week → `full`
+  If no prior `"project sync"` commit exists, inspect recent commits
+  (`git log --oneline -20`). Five or more landed changes (or more than a
+  week since the last sync) → `full`
 - a tag, release branch or gate named in the request → `audit`
 
 Default to `small` when you cannot tell. A small sync that runs beats a full
@@ -107,7 +109,8 @@ proposal, not into the diff.
 
 ## Report
 
-End with these seven headings, in this order, every time. A heading with
+Start with the metadata header (`Cadence`, `Range`, `Documents in scope`) and
+end with these seven headings, in this order, every time. A heading with
 nothing under it is reported as **None** and never left out — an absent
 heading reads as "not checked".
 
