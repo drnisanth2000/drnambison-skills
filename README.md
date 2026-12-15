@@ -8,7 +8,7 @@ Licensed under the [MIT License](./LICENSE).
 
 | Skill | Description |
 |---|---|
-| [`ai-review-routine`](./skills/ai-review-routine) | Low-cost pull request review routine: free reviewers first, then one CodeRabbit review per PR |
+| [`ai-review-routine`](./ai-review-routine) | Low-cost pull request review routine: free reviewers first, then one CodeRabbit review per PR |
 
 ## Install a skill
 
@@ -34,12 +34,12 @@ and `.agents`-compatible agents) or `.claude/skills/` (for Claude Code):
 ```sh
 git clone --depth 1 https://github.com/drnisanth2000/drnambison-skills /tmp/drnambison-skills
 mkdir -p .agents/skills
-cp -R /tmp/drnambison-skills/skills/ai-review-routine .agents/skills/
+cp -R /tmp/drnambison-skills/ai-review-routine .agents/skills/
 rm -rf /tmp/drnambison-skills
 ```
 
 ## Adding a new skill
 
-Each skill lives in its own folder under `skills/<skill-name>/` with a `SKILL.md`
-file containing YAML frontmatter (`name` and `description`) plus any optional
-`README.md`, `references/`, `scripts/`, or template files.
+Each skill lives in its own folder at the repository root (`<skill-name>/`)
+with a `SKILL.md` file containing YAML frontmatter (`name` and `description`)
+plus any optional `README.md`, `references/`, `scripts/`, or template files.
