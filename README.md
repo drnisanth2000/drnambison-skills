@@ -10,6 +10,7 @@ Licensed under the [MIT License](./LICENSE).
 |---|---|
 | [`ai-review-routine`](./ai-review-routine) | Low-cost pull request review routine: free reviewers first, then one CodeRabbit review per PR |
 | [`full-project-sync`](./full-project-sync) | Reconcile documentation with the working code, at three cadences, ending in a fixed seven-section report |
+| [`pr-review-orchestrator`](./pr-review-orchestrator) | Multi-reviewer PR queue orchestration & bake-off workflow across adversarial subagents, CodeRabbit, Greptile, Qodo, Copilot, and Codex |
 
 ## Install a skill
 
