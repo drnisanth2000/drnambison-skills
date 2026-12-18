@@ -43,8 +43,8 @@ Before reviewing any PR, read the repository's `AGENTS.md`, `CLAUDE.md`, or revi
 
 Before spending any external bot quota:
 
-1. Export the PR diff (`gh pr diff <PR>`) and spawn a **fresh, independent read-only subagent** using [`references/adversarial-prompt.md`](./references/adversarial-prompt.md).
-2. Run up to 5 PR reviews in parallel when draining a queue.
+1. Export the PR diff (`gh pr diff <PR>`) and spawn a **fresh, independent read-only subagent** using the **v2 3-Pass + Reflexion** prompt in [`references/adversarial-prompt.md`](./references/adversarial-prompt.md) (Pass 1: State-Machine & Failure-Sequence Simulation, Pass 2: Cross-Surface/Deploy/Upgrade Audit of files *outside* the diff, Pass 3: Property-Based Security/Auth/DB Red-Team, Pass 4: Reflexion false-negative hunt & false-positive prune).
+2. Run up to 5 PR reviews in parallel when draining a queue. For **Tier-1A** PRs, prefer **heterogeneous split-lens parallelism** — spawn two separate subagents in parallel (one specializing in Pass 1 + Pass 2 state-machine/deploy/lifecycle breaks, and one specializing in Pass 3 security/auth/tenant/DB bypasses) so each lens goes deeper without attention dilution.
 3. Verify every finding against live code; fix all valid Critical/Major (and worthwhile Minor) issues in **one commit/push** with regression tests.
 4. For **Tier-1A** PRs (or after a large Round-1 fix commit), run a **Round-2 Deep Adversarial Audit** on the updated diff to catch edge cases, bypasses, or regressions introduced by Round-1 fixes.
 5. Confirm all CI checks (tests, typecheck, lint, build, secret scan) are green before dispatching external bots.
