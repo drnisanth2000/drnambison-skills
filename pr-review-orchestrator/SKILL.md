@@ -39,15 +39,24 @@ Before reviewing any PR, read the repository's `AGENTS.md`, `CLAUDE.md`, or revi
 
 ---
 
-### Step 2 — Layer 0: Parallel Adversarial Subagent Gate (0 Rate Limit)
+### Step 2 — Layer 0: Deterministic Dossier + Parallel Adversarial Subagents + Stage-2 Judge (0 Rate Limit)
 
 Before spending any external bot quota:
 
-1. Export the PR diff (`gh pr diff <PR>`) and spawn a **fresh, independent read-only subagent** using the **v2 3-Pass + Reflexion** prompt in [`references/adversarial-prompt.md`](./references/adversarial-prompt.md) (Pass 1: State-Machine & Failure-Sequence Simulation, Pass 2: Cross-Surface/Deploy/Upgrade Audit of files *outside* the diff, Pass 3: Property-Based Security/Auth/DB Red-Team, Pass 4: Reflexion false-negative hunt & false-positive prune).
-2. Run up to 5 PR reviews in parallel when draining a queue. For **Tier-1A** PRs, prefer **heterogeneous split-lens parallelism** — spawn two separate subagents in parallel (one specializing in Pass 1 + Pass 2 state-machine/deploy/lifecycle breaks, and one specializing in Pass 3 security/auth/tenant/DB bypasses) so each lens goes deeper without attention dilution.
-3. Verify every finding against live code; fix all valid Critical/Major (and worthwhile Minor) issues in **one commit/push** with regression tests.
-4. For **Tier-1A** PRs (or after a large Round-1 fix commit), run a **Round-2 Deep Adversarial Audit** on the updated diff to catch edge cases, bypasses, or regressions introduced by Round-1 fixes.
-5. Confirm all CI checks (tests, typecheck, lint, build, secret scan) are green before dispatching external bots.
+1. **Generate the Pre-LLM Review Dossier (<1s, 0 tokens):** Run [`scripts/prep_review_dossier.py`](./scripts/prep_review_dossier.py) against the PR (or branch vs `origin/main`):
+   ```sh
+   python3 scripts/prep_review_dossier.py --repo <REPO_ROOT> --pr <PR_NUMBER> --out <OUT_DIR>
+   ```
+   This produces:
+   - `dossier.md`: deterministic risk pre-scan (sensitive paths, destructive SQL, view/RLS changes, secrets, cache mutations, unforwarded env vars vs `compose.yml`) plus a **pre-computed external call-site graph** of files *outside* the diff that reference modified exported symbols.
+   - `diff_chunk_1.diff` .. `diff_chunk_N.diff`: function-context (`git diff -W`) diffs excluding lockfiles/binaries/generated assets, auto-chunked to `<=500` lines each to prevent middle-of-diff attention decay.
+2. **Spawn fresh, independent read-only Stage-1 subagents** using the **v4 Dossier + 4-Pass + Structured `FailureMode`** prompt in [`references/adversarial-prompt.md`](./references/adversarial-prompt.md), passing both `dossier.md` and each `diff_chunk_*.diff` (plus the linked issue/task contract if any).
+   - Run up to 5 PR reviews (or chunks of a large PR) in parallel.
+   - For **Tier-1A** PRs, prefer **heterogeneous split-lens parallelism** — spawn two separate subagents in parallel (one specializing in Pass 1 + Pass 2 state-machine/wiring/deploy/lifecycle breaks, and one specializing in Pass 3 security/auth/tenant/DB/parser red-teaming) so each lens goes deeper without attention dilution.
+3. **Optional Stage-2 Judge & Verifier (recommended for Tier-1A or multi-chunk >500-line PRs):** Spawn one fresh read-only subagent using [`references/judge-prompt.md`](./references/judge-prompt.md) with `dossier.md` and all Stage-1 candidate findings. The Judge verifies every `path:LINE` anchor against live files, scores each finding `0–10`, prunes `<6` noise, merges duplicates conservatively (worst severity wins), and checks for 1 missed cross-chunk/deployment bug.
+4. Verify every surviving finding against live code; fix all valid Critical/Major (and worthwhile Minor) issues in **one commit/push** with regression tests.
+5. For **Tier-1A** PRs (or after a large Round-1 fix commit), regenerate the dossier and run a **Round-2 Deep Adversarial Audit** on the updated diff to catch edge cases, bypasses, or regressions introduced by Round-1 fixes.
+6. Confirm all CI checks (tests, typecheck, lint, build, secret scan) are green before dispatching external bots.
 
 ---
 
@@ -66,11 +75,14 @@ Prevent **draft-vs-ready quota collisions**: if `.coderabbit.yaml` auto-reviews 
 | **Codex** | `@codex review` comment | Free / high throughput | Fast logic & boundary checks |
 | **CodeRabbit** | Mark PR ready once (Pattern A) or `@coderabbitai review` (Pattern B / after Major/Critical fixes) | **Hourly rate limit** (1–3/hr) | Micro-regex/ReDoS, type narrowing, Architecture Findings |
 
+**Optional Cross-Model Second Opinion (Zero Hourly Rate Limit):**
+If you want true **model-family diversity** (e.g., reviewing Claude-authored code with Gemini/GPT, or vice versa) without waiting on SaaS rate limits, you can run the open-source Apache-2.0 [`The-PR-Agent/pr-agent`](https://github.com/The-PR-Agent/pr-agent) CLI locally or in CI against OpenRouter (or another provider) at pennies per PR, configured to use a different model family than the PR author. Treat its output through the same untrusted-data verification gate as any other external reviewer.
+
 **Rate-limit discipline:**
 - Never rely blindly on a guessed cooldown — read the exact wait time in the bot's rate-limit comment (or ask `@coderabbitai reviews remaining?`).
 - A passing CI check named `"Review rate limited"` does **not** mean a review completed — always check the comment body.
 - Whenever a rate-limited reviewer is queued, **always report the exact next expected review time in the user's local timezone and the PR number**.
-- While waiting on an hourly slot, keep draining other PRs through Layer 0 (subagents) and Layer 1 (Greptile/Qodo).
+- While waiting on an hourly slot, keep draining other PRs through Layer 0 (dossier + subagents) and Layer 1 (Greptile/Qodo).
 
 ---
 
