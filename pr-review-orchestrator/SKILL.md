@@ -43,9 +43,9 @@ Before reviewing any PR, read the repository's `AGENTS.md`, `CLAUDE.md`, or revi
 
 Before spending any external bot quota:
 
-1. **Generate the Pre-LLM Review Dossier (<1s, 0 tokens):** Run [`scripts/prep_review_dossier.py`](./scripts/prep_review_dossier.py) against the PR (or branch vs `origin/main`):
+1. **Generate the Pre-LLM Review Dossier (<1s, 0 tokens):** Run [`scripts/prep_review_dossier.py`](./scripts/prep_review_dossier.py) from the installed `pr-review-orchestrator` skill directory (`<SKILL_DIR>`) against the PR (or branch vs `origin/main`):
    ```sh
-   python3 scripts/prep_review_dossier.py --repo <REPO_ROOT> --pr <PR_NUMBER> --out <OUT_DIR>
+   python3 <SKILL_DIR>/scripts/prep_review_dossier.py --repo <REPO_ROOT> --pr <PR_NUMBER> --out <OUT_DIR>
    ```
    This produces:
    - `dossier.md`: deterministic risk pre-scan (sensitive paths, destructive SQL, view/RLS changes, secrets, cache mutations, unforwarded env vars vs `compose.yml`) plus a **pre-computed external call-site graph** of files *outside* the diff that reference modified exported symbols.

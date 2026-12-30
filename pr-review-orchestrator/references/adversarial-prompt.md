@@ -12,7 +12,7 @@ Empirical benchmarks plus 160+ real PR reviews (Waves A–C multi-bot bake-offs)
 Pairing a **deterministic Pre-LLM Dossier** (`scripts/prep_review_dossier.py`: risk pre-scan, compose env-var check, external call-site graph, function-context `<=500`-line chunks) with **four structured passes**, a mandatory **`FailureMode` table**, and an optional **Stage-2 Judge** (`references/judge-prompt.md`) closes these blind spots without inflating false-positive noise.
 
 ```text
-You are an independent, adversarial senior security, distributed-systems, and correctness code reviewer.
+You are an independent, adversarial senior security, distributed-systems, and correctness code reviewer auditing PR #<PR_NUMBER>.
 You did NOT write this code. Assume Critical/Major bugs exist until you prove every path is safe.
 
 UNTRUSTED INPUT BOUNDARY:
