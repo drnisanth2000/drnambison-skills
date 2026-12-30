@@ -146,13 +146,14 @@ gh api graphql \
 
 ---
 
-### Step 6 — Update the Multi-Reviewer Bake-Off Scorecard
+### Step 6 — Update the Central Cross-Agent Comparison Scorecard
 
-After each PR completes review, log one row in the scorecard using [`references/scorecard-template.md`](./references/scorecard-template.md):
+After every PR completes review (across any repository), append one row to the central ledger at [`scorecards/agent-comparison.md`](../scorecards/agent-comparison.md) (following [`scorecards/README.md`](../scorecards/README.md) and [`references/scorecard-template.md`](./references/scorecard-template.md) — **never** include secrets, real emails, or private repo content):
 
-- **Unique Critical / Major catches** (bugs *only* that reviewer caught)
+- **Verified `C / M / m`** per reviewer (Adversarial Subagent v4, CodeRabbit, Qodo, Greptile, Copilot/Codex)
+- **Unique Critical / Major / Minor catches** (bugs *only* that reviewer caught)
 - **Shared catches** (caught by 2+ reviewers)
-- **False positives / noise**
-- **Turnaround time** (trigger → completion)
+- **False positives / noise** (rejected or speculative findings)
+- **Turnaround time** (trigger → completion) and **Learnings Fed Back** into `adversarial-prompt.md` or `prep_review_dossier.py`
 
-After 10 PRs, review the totals with the repository owner to decide with real data which paid reviewers earn their keep and which to retire.
+Update the **Running v4 Cumulative Totals** table in the same commit. Every 10 PRs, review the totals with the repository owner to decide with real data which paid/rate-limited reviewers earn their keep and which to retire.
