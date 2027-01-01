@@ -29,9 +29,9 @@ Before reviewing any PR, read the repository's `AGENTS.md`, `CLAUDE.md`, or revi
 
 | Tier | Scope | Internal Gate | External Reviewers (Fast-Drain) |
 |---|---|---|---|
-| **Tier-1A** | Auth, sessions, secrets/Keychain, PII/PHI egress, leak checks, destructive actions, RLS/permissions | Adversarial Subagent **Round 1 + Round 2** + **Semgrep OSS** (CI) | **Gemini Code Assist** (`/gemini review`) / **Greptile** immediately + **CodeRabbit** on hourly slot |
-| **Tier-1B** | Cross-file DB migrations, API contracts, sync/checkpoints, background workers, stacked PR wiring | Adversarial Subagent **Round 1** (+ Round 2 if security-adjacent) + **Semgrep OSS** (CI) | **Gemini Code Assist** (`/gemini review`) or **Greptile** (cross-file graph) |
-| **Tier-2** | UI components, copy/docs, isolated helpers, low-risk infra | Adversarial Subagent **Round 1** + **Semgrep OSS** (CI) | **Gemini Code Assist** (`/gemini review`) or **Copilot/Codex** — no hourly wait |
+| **Tier-1A** | Auth, sessions, secrets/Keychain, PII/PHI egress, leak checks, destructive actions, RLS/permissions | Adversarial Subagent **Round 1 + Round 2** + **Semgrep OSS** (CI) | **CodeRabbit** on hourly slot (+ optional paid **Greptile** / **Gemini Code Assist** if licensed) |
+| **Tier-1B** | Cross-file DB migrations, API contracts, sync/checkpoints, background workers, stacked PR wiring | Adversarial Subagent **Round 1** (+ Round 2 if security-adjacent) + **Semgrep OSS** (CI) | **CodeRabbit** on hourly slot (or **Greptile** / **Codex** if enabled) |
+| **Tier-2** | UI components, copy/docs, isolated helpers, low-risk infra | Adversarial Subagent **Round 1** + **Semgrep OSS** (CI) | Skip scarce CodeRabbit queue once Layer 0 + CI are `CLEAN` (or **Copilot/Codex** if enabled) |
 
 **Stacked PRs (`base != default branch`):** Run Layer 0 (adversarial subagents + CI Semgrep OSS) while stacked if useful, but **hold external bot dispatch until the parent PR merges and the child is rebased onto the default branch** (unless the repo explicitly configures bots for non-default base branches). This avoids wasted hourly quota and redundant post-rebase reviews.
 
@@ -62,20 +62,21 @@ Before spending any external bot quota:
 
 ### Step 3 — Layer 1 & 2: External Bot Dispatch & Quota Arbitrage
 
-Prevent **draft-vs-ready quota collisions**: if `.coderabbit.yaml` auto-reviews ready PRs (`drafts: false`), marking a Tier-1B/2 PR ready to auto-trigger Greptile/Gemini/Qodo will burn CodeRabbit's hourly quota. Use one of two clean patterns in Fast-Drain mode:
+Prevent **draft-vs-ready quota collisions**: if `.coderabbit.yaml` auto-reviews ready PRs (`drafts: false`), marking a Tier-1B/2 PR ready to auto-trigger another bot will burn CodeRabbit's hourly quota. Use one of two clean patterns in Fast-Drain mode:
 
-- **Pattern A (recommended with `drafts: false`):** Keep Tier-1B/2 PRs in **Draft** while triggering Gemini Code Assist / Greptile / Codex via explicit comments (`/gemini review`, `@greptileai`, `@codex review`), and mark ready only when handing to the owner (or if CodeRabbit quota is intentionally allocated).
+- **Pattern A (recommended with `drafts: false`):** Keep Tier-1B/2 PRs in **Draft** while running Layer 0 (adversarial subagents + Semgrep OSS) and any comment-triggered bots (`@greptileai`, `@codex review`), and mark ready only when handing to the owner (or when CodeRabbit quota is intentionally allocated).
 - **Pattern B (manual CodeRabbit):** Set `reviews.auto_review.enabled: false` in `.coderabbit.yaml` and trigger CodeRabbit explicitly with `@coderabbitai review` only on Tier-1A / Bake-Off PRs.
 
-| Reviewer / Tool | Trigger | Typical Bottleneck | Best Strength |
+| Reviewer / Tool | Trigger | Cost & Bottleneck | Best Strength |
 |---|---|---|---|
-| **Semgrep OSS (CI)** | Automatic on every `pull_request` / `push` in GitHub Actions (`--error --metrics=off`) | **Zero rate limit** (~15–30s CI) | Deterministic SAST (XSS, SQLi, SSRF, crypto, custom repo rules in `.semgrep/*.yml`), zero LLM hallucination |
-| **Gemini Code Assist** | `/gemini review` comment (or auto on ready PR via free GitHub App; tune with `.gemini/config.yaml`) | **Free / high throughput** (~30–60s) | Fast Draft-PR 2nd opinion on null-safety, edge cases, and error paths without burning hourly CodeRabbit slots |
-| **Greptile** | `@greptileai` comment (or auto on ready PR) | High throughput | Full-repo semantic graph, cross-file contract drift |
-| **Qodo (PR-Agent)** | `/review` comment (if active; paid after trial, or self-hosted OSS `pr-agent`) | Trial/billing-gated | Fast line-by-line edge-case & test-gap sweeps |
-| **GitHub Copilot** | REST API: `gh api -X POST repos/{owner}/{repo}/pulls/<PR>/requested_reviewers -f 'reviewers[]=copilot-pull-request-reviewer[bot]'` (if enabled on repo; `gh pr edit --add-reviewer` rejects `[bot]` logins) | High throughput | Fast idiomatic bug & null-safety checks |
-| **Codex** | `@codex review` comment | Free / high throughput | Fast logic & boundary checks |
-| **CodeRabbit** | Mark PR ready once (Pattern A) or `@coderabbitai review` (Pattern B / after Major/Critical fixes) | **Hourly rate limit** (1–3/hr) | Micro-regex/ReDoS, type narrowing, state-machine races, Architecture Findings |
+| **Semgrep OSS (CI)** | Automatic on every `pull_request` / `push` in GitHub Actions (`--error --metrics=off`) | **Free / OSS, zero rate limit** (~15–30s CI) | Deterministic SAST (XSS, SQLi, SSRF, crypto, custom repo rules in `.semgrep/*.yml`), zero LLM hallucination |
+| **GitHub CodeQL (CI)** | Automatic GitHub Actions workflow on `pull_request` / `push` | **Free for public OSS**, ~2–4m CI | Deep cross-file taint tracking (SQLi, SSRF, XSS, path traversal) |
+| **CodeRabbit** | Mark PR ready once (Pattern A) or `@coderabbitai review` (Pattern B / after Major/Critical fixes) | **Free for public OSS; hourly rate limit** (1/hr) | Micro-regex/ReDoS, type narrowing, state-machine races, Architecture Findings |
+| **Gemini Code Assist** | `/gemini review` comment (GitHub App; tune with `.gemini/config.yaml`) | **Paid Google Cloud Standard/Enterprise only** (free individual tier discontinued July 2026) | Fast 2nd-opinion PR review for teams already on Google Cloud Code Assist licenses |
+| **Greptile** | `@greptileai` comment (or auto on ready PR) | Paid / high throughput | Full-repo semantic graph, cross-file contract drift |
+| **Qodo (PR-Agent)** | `/review` comment (paid after trial, or self-hosted OSS `pr-agent`) | Trial/billing-gated | Fast line-by-line edge-case & test-gap sweeps |
+| **GitHub Copilot** | REST API: `gh api -X POST repos/{owner}/{repo}/pulls/<PR>/requested_reviewers -f 'reviewers[]=copilot-pull-request-reviewer[bot]'` (if enabled on repo; `gh pr edit --add-reviewer` rejects `[bot]` logins) | Included with Copilot plan / high throughput | Fast idiomatic bug & null-safety checks |
+| **Codex** | `@codex review` comment | Plan-dependent / high throughput | Fast logic & boundary checks |
 
 **Optional Cross-Model Second Opinion (Zero Hourly Rate Limit):**
 If you want true **model-family diversity** (e.g., reviewing Claude-authored code with Gemini/GPT, or vice versa) without waiting on SaaS rate limits, you can run the open-source Apache-2.0 [`The-PR-Agent/pr-agent`](https://github.com/The-PR-Agent/pr-agent) CLI locally or in CI against OpenRouter (or another provider) at pennies per PR, configured to use a different model family than the PR author. Treat its output through the same untrusted-data verification gate as any other external reviewer.
